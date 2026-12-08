@@ -93,14 +93,14 @@ impl SimpleResourceKind {
                 .unwrap_or_else(|| Self::is_resource(path))
                 .then_some(Self::Owned),
             Type::Reference(reference) => {
-                if let Type::Path(path) = reference.elem.as_ref() {
-                    if attr.unwrap_or_else(|| Self::is_resource(path)) {
-                        return Ok(Some(if reference.mutability.is_some() {
-                            Self::MutRef
-                        } else {
-                            Self::Ref
-                        }));
-                    }
+                if let Type::Path(path) = reference.elem.as_ref()
+                    && attr.unwrap_or_else(|| Self::is_resource(path))
+                {
+                    return Ok(Some(if reference.mutability.is_some() {
+                        Self::MutRef
+                    } else {
+                        Self::Ref
+                    }));
                 }
                 None
             }
@@ -130,14 +130,12 @@ impl From<SimpleResourceKind> for ResourceKind {
 impl ResourceKind {
     fn parse_option(ty: &TypePath) -> Option<&Type> {
         let segment = ty.path.segments.last()?;
-        if segment.ident == "Option" {
-            if let PathArguments::AngleBracketed(args) = &segment.arguments {
-                if args.args.len() == 1 {
-                    if let GenericArgument::Type(ty) = args.args.first().unwrap() {
-                        return Some(ty);
-                    }
-                }
-            }
+        if segment.ident == "Option"
+            && let PathArguments::AngleBracketed(args) = &segment.arguments
+            && args.args.len() == 1
+            && let GenericArgument::Type(ty) = args.args.first().unwrap()
+        {
+            return Some(ty);
         }
         None
     }
@@ -145,11 +143,11 @@ impl ResourceKind {
     fn from_type(ty: &Type, attr: Option<bool>) -> syn::Result<Option<Self>> {
         let mut base_ty = ty;
         let mut is_option = false;
-        if let Type::Path(path) = ty {
-            if let Some(optional_ty) = Self::parse_option(path) {
-                base_ty = optional_ty;
-                is_option = true;
-            }
+        if let Type::Path(path) = ty
+            && let Some(optional_ty) = Self::parse_option(path)
+        {
+            base_ty = optional_ty;
+            is_option = true;
         }
 
         let kind = SimpleResourceKind::from_type(base_ty, attr)?;
@@ -601,10 +599,10 @@ impl Imports {
 
                 // Change function signature to use `usize`s in place of `Resource`s.
                 for (i, arg) in fn_item.sig.inputs.iter_mut().enumerate() {
-                    if function.resource_args.contains_key(&i) {
-                        if let FnArg::Typed(typed_arg) = arg {
-                            *typed_arg.ty = syn::parse_quote!(#cr::ExternRef);
-                        }
+                    if function.resource_args.contains_key(&i)
+                        && let FnArg::Typed(typed_arg) = arg
+                    {
+                        *typed_arg.ty = syn::parse_quote!(#cr::ExternRef);
                     }
                 }
                 if matches!(function.return_type, ReturnType::Resource(_)) {

@@ -18,6 +18,7 @@ The project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html)
   WASM modules must be rebuilt with a matching macro and processor.
 - Transform reference nullability in place, preserving typed locals and using typed table
   lookups instead of generating import/export adapter functions.
+- Bump minimum supported Rust version to 1.88.
 
 ### Fixed
 
