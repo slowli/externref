@@ -27,6 +27,7 @@ multiple-versions = "deny"
 wildcards = "deny"
 allow-wildcard-paths = true
 skip-tree = [
+  { name = "windows-sys", version = "^0.61" },
   # Relied upon by `wasmtime` crates
   { name = "hashbrown", version = "^0.16" },
   # proc-macro dependency

@@ -59,10 +59,10 @@ impl ProcessingState {
             if let Some(fn_id) = fn_id {
                 let type_id = module.funcs.get(fn_id).ty();
                 let (params, results) = module.types.params_results(type_id);
-                if results.len() == 1 {
-                    if let Some(ty) = function.types.get(params.len()).and_then(reference_type) {
-                        functions_returning_ref.insert(fn_id, ty);
-                    }
+                if results.len() == 1
+                    && let Some(ty) = function.types.get(params.len()).and_then(reference_type)
+                {
+                    functions_returning_ref.insert(fn_id, ty);
                 }
 
                 if let FunctionKind::Import(_) = function.kind {
@@ -403,10 +403,10 @@ struct LocalReplacer {
 
 impl LocalReplacer {
     fn take_replacement(&mut self, seq: ir::InstrSeqId, local: LocalId) -> Option<LocalId> {
-        if let Some(state) = self.locals.get_mut(&local) {
-            if let Some(replacements) = state.replacements.get_mut(&seq) {
-                return replacements.pop().flatten();
-            }
+        if let Some(state) = self.locals.get_mut(&local)
+            && let Some(replacements) = state.replacements.get_mut(&seq)
+        {
+            return replacements.pop().flatten();
         }
         None
     }

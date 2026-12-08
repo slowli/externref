@@ -316,10 +316,10 @@ impl PatchedFunctions {
             if let WasmFunctionKind::Local(local_fn) = &mut function.kind {
                 ir::dfs_pre_order_mut(&mut visitor, local_fn, local_fn.entry_block());
 
-                if let Some(guard_id) = self.guard_id {
-                    if Self::remove_guards(guard_id, function)? {
-                        guarded_fns.insert(function.id());
-                    }
+                if let Some(guard_id) = self.guard_id
+                    && Self::remove_guards(guard_id, function)?
+                {
+                    guarded_fns.insert(function.id());
                 }
             }
         }
