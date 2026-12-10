@@ -322,7 +322,7 @@ impl Function {
         });
         let mut export_sig = raw.sig.clone();
         export_sig.abi = Some(syn::parse_quote!(extern "C"));
-        export_sig.unsafety = Some(syn::parse_quote!(unsafe));
+        export_sig.safety = syn::parse_quote!(unsafe);
         export_sig.ident = Ident::new("__externref_export", export_sig.ident.span());
 
         let mut args = Vec::with_capacity(export_sig.inputs.len());
@@ -367,7 +367,7 @@ impl Function {
     }
 
     fn stub(vis: &Visibility, mut sig: Signature) -> TokenStream {
-        sig.unsafety = Some(syn::parse_quote!(unsafe));
+        sig.safety = syn::parse_quote!(unsafe);
         for (i, arg) in sig.inputs.iter_mut().enumerate() {
             if let FnArg::Typed(typed_arg) = arg {
                 let arg = Ident::new(&format!("__arg{i}"), typed_arg.pat.span());
@@ -384,7 +384,7 @@ impl Function {
 
     fn wrap_import(&self, vis: &Visibility, mut sig: Signature) -> (TokenStream, Ident) {
         let cr = &self.crate_path;
-        sig.unsafety = Some(syn::parse_quote!(unsafe));
+        sig.safety = syn::parse_quote!(unsafe);
         let new_ident = format!("__externref_{}", sig.ident);
         let new_ident = Ident::new(&new_ident, sig.ident.span());
 
