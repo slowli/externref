@@ -57,6 +57,7 @@ use crate::Function;
 
 mod error;
 mod functions;
+mod spills;
 mod state;
 
 /// Externref type as a constant.
@@ -72,6 +73,7 @@ const NON_NULL_EXTERNREF: ValType = ValType::Ref(RefType {
 pub struct Processor<'a> {
     table_name: Option<&'a str>,
     drop_fn_name: Option<(&'a str, &'a str)>,
+    process_spills: bool,
 }
 
 impl Default for Processor<'_> {
@@ -79,6 +81,7 @@ impl Default for Processor<'_> {
         Self {
             table_name: Some("externrefs"),
             drop_fn_name: None,
+            process_spills: false,
         }
     }
 }
@@ -101,6 +104,16 @@ impl<'a> Processor<'a> {
     /// By default, there is no notifier hook installed.
     pub fn set_drop_fn(&mut self, module: &'a str, name: &'a str) -> &mut Self {
         self.drop_fn_name = Some((module, name));
+        self
+    }
+
+    /// Enables rewriting reference spills introduced by full Rust debug information.
+    ///
+    /// The pass is disabled by default. When enabled, it promotes references from private,
+    /// fixed-offset shadow-stack slots to locals. Unsupported patterns may return
+    /// [`Error::UnsupportedReferenceSpill`].
+    pub fn process_spills(&mut self, process: bool) -> &mut Self {
+        self.process_spills = process;
         self
     }
 
@@ -142,12 +155,20 @@ impl<'a> Processor<'a> {
     /// Processes the provided WASM module `bytes`. This is a higher-level alternative to
     /// [`Self::process()`].
     ///
+    /// Preserves input DWARF sections and remaps code addresses using Walrus's experimental
+    /// DWARF writer. Variable locations for promoted reference spills are not rewritten.
+    /// When using [`Self::process()`] directly, enable [`walrus::ModuleConfig::generate_dwarf()`]
+    /// on the caller's parser to retain DWARF.
+    ///
     /// # Errors
     ///
     /// Returns an error if `bytes` does not represent a valid WASM module, and in all cases
     /// [`Self::process()`] returns an error.
     pub fn process_bytes(&self, bytes: &[u8]) -> Result<Vec<u8>, Error> {
-        let mut module = Module::from_buffer(bytes).map_err(Error::Wasm)?;
+        let mut module = walrus::ModuleConfig::new()
+            .generate_dwarf(true)
+            .parse(bytes)
+            .map_err(Error::Wasm)?;
         self.process(&mut module)?;
         Ok(module.emit_wasm())
     }

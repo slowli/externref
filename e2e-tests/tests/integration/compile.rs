@@ -136,6 +136,7 @@ impl CompilationProfile {
 
         CompiledModule {
             bytes,
+            process_spills: matches!(self, Self::Debug),
             wasmopt: matches!(self, Self::OptimizedWasm),
         }
     }
@@ -144,13 +145,19 @@ impl CompilationProfile {
 #[derive(Debug)]
 pub(crate) struct CompiledModule {
     bytes: Vec<u8>,
+    process_spills: bool,
     wasmopt: bool,
 }
 
 impl CompiledModule {
+    pub(crate) fn bytes(&self) -> &[u8] {
+        &self.bytes
+    }
+
     pub(crate) fn process(&self) -> Vec<u8> {
         let processed_module = Processor::default()
             .set_drop_fn("test", "drop_ref")
+            .process_spills(self.process_spills)
             .process_bytes(&self.bytes)
             .unwrap();
         if self.wasmopt {
