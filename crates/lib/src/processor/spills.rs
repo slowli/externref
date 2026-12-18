@@ -344,22 +344,22 @@ impl ReferenceSpills<'_> {
                 });
             }
             Instr::GlobalSet(global) => {
-                if let Some(value @ StackValue::Address(base, displacement)) = stack.pop() {
-                    if let Some(&(origin, adjustment)) = self.origins.get(&base) {
-                        if origin == global.global && adjustment < 0 && displacement == 0 {
-                            self.frames.insert(base, -adjustment);
-                            #[cfg(feature = "tracing")]
-                            tracing::trace!(
-                                function_name = self.function_name.as_deref(),
-                                code_offset = get_offset(location),
-                                ?base,
-                                stack_pointer = ?origin,
-                                size = -adjustment,
-                                "recognized shadow stack frame"
-                            );
-                        } else if origin != global.global {
-                            self.escaped_addresses.push(value);
-                        }
+                if let Some(value @ StackValue::Address(base, displacement)) = stack.pop()
+                    && let Some(&(origin, adjustment)) = self.origins.get(&base)
+                {
+                    if origin == global.global && adjustment < 0 && displacement == 0 {
+                        self.frames.insert(base, -adjustment);
+                        #[cfg(feature = "tracing")]
+                        tracing::trace!(
+                            function_name = self.function_name.as_deref(),
+                            code_offset = get_offset(location),
+                            ?base,
+                            stack_pointer = ?origin,
+                            size = -adjustment,
+                            "recognized shadow stack frame"
+                        );
+                    } else if origin != global.global {
+                        self.escaped_addresses.push(value);
                     }
                 }
             }
@@ -561,13 +561,11 @@ impl ReferenceSpills<'_> {
             Instr::LocalGet(ir::LocalGet { local }),
             InstrLocId::default(),
         ));
-        if let ValType::Ref(reference) = ty {
-            if !reference.nullable {
-                rewritten.push((
-                    Instr::RefAsNonNull(ir::RefAsNonNull {}),
-                    InstrLocId::default(),
-                ));
-            }
+        if matches!(ty, ValType::Ref(reference) if !reference.nullable) {
+            rewritten.push((
+                Instr::RefAsNonNull(ir::RefAsNonNull {}),
+                InstrLocId::default(),
+            ));
         }
     }
 

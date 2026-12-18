@@ -222,21 +222,21 @@ fn dwarf_lines(bytes: &[u8]) -> Vec<(u64, u64, (String, u64))> {
         let mut rows = program.rows();
         let mut previous = None;
         while let Some((header, row)) = rows.next_row().unwrap() {
-            if let Some((start, source)) = previous.take() {
-                if start < row.address() {
-                    lines.push((start, row.address(), source));
-                }
+            if let Some((start, source)) = previous.take()
+                && start < row.address()
+            {
+                lines.push((start, row.address(), source));
             }
-            if !row.end_sequence() {
-                if let Some(line) = row.line() {
-                    let file = row.file(header).unwrap();
-                    let file = dwarf
-                        .attr_string(&unit, file.path_name())
-                        .unwrap()
-                        .to_string_lossy()
-                        .into_owned();
-                    previous = Some((row.address(), (file, line.get())));
-                }
+            if !row.end_sequence()
+                && let Some(line) = row.line()
+            {
+                let file = row.file(header).unwrap();
+                let file = dwarf
+                    .attr_string(&unit, file.path_name())
+                    .unwrap()
+                    .to_string_lossy()
+                    .into_owned();
+                previous = Some((row.address(), (file, line.get())));
             }
         }
     }
