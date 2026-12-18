@@ -34,6 +34,7 @@ fn process_fixture(source: &str, metadata: &[u8]) -> Module {
     });
     let processed = Processor::default()
         .set_drop_fn("test", "drop_ref")
+        .process_spills(true)
         .process_bytes(&module.emit_wasm())
         .unwrap();
     Module::new(&Engine::default(), processed).unwrap()

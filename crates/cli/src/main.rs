@@ -63,6 +63,9 @@ struct Cli {
     /// and will be called immediately before dropping each reference.
     #[arg(long = "drop-fn")]
     drop_fn: Option<ModuleAndName>,
+    /// Rewrite reference spills introduced by full Rust debug information.
+    #[arg(long)]
+    process_spills: bool,
 }
 
 impl Cli {
@@ -89,7 +92,9 @@ impl Cli {
         })?;
 
         let mut processor = Processor::default();
-        processor.set_ref_table(self.export_table.as_str());
+        processor
+            .set_ref_table(self.export_table.as_str())
+            .process_spills(self.process_spills);
         if let Some(drop_fn) = &self.drop_fn {
             processor.set_drop_fn(&drop_fn.module, &drop_fn.name);
         }

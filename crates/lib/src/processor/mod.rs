@@ -73,6 +73,7 @@ const NON_NULL_EXTERNREF: ValType = ValType::Ref(RefType {
 pub struct Processor<'a> {
     table_name: Option<&'a str>,
     drop_fn_name: Option<(&'a str, &'a str)>,
+    process_spills: bool,
 }
 
 impl Default for Processor<'_> {
@@ -80,6 +81,7 @@ impl Default for Processor<'_> {
         Self {
             table_name: Some("externrefs"),
             drop_fn_name: None,
+            process_spills: false,
         }
     }
 }
@@ -102,6 +104,16 @@ impl<'a> Processor<'a> {
     /// By default, there is no notifier hook installed.
     pub fn set_drop_fn(&mut self, module: &'a str, name: &'a str) -> &mut Self {
         self.drop_fn_name = Some((module, name));
+        self
+    }
+
+    /// Enables rewriting reference spills introduced by full Rust debug information.
+    ///
+    /// The pass is disabled by default. When enabled, it promotes references from private,
+    /// fixed-offset shadow-stack slots to locals. Unsupported patterns may return
+    /// [`Error::UnsupportedReferenceSpill`].
+    pub fn process_spills(&mut self, process: bool) -> &mut Self {
+        self.process_spills = process;
         self
     }
 

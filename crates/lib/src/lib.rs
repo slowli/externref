@@ -93,9 +93,9 @@
 //!
 //! With debug info enabled, surrogate `usize`s may be spilled onto the shadow stack (part
 //! of the WASM linear memory used by `rustc` / LLVM when the main WASM stack is insufficient).
-//! The processor promotes fixed-offset, private stack-frame spills to reference locals,
-//! including copies and reloads. Full Rust debug info is supported for these spills;
-//! it is not necessary to reduce debug info to `limited`.
+//! Enable [`processor::Processor::process_spills()`] to promote fixed-offset, private
+//! stack-frame spills to reference locals, including copies and reloads. This pass is
+//! disabled by default and is independent of DWARF preservation.
 //!
 //! References still cannot be stored in arbitrary linear memory. Escaping spill addresses,
 //! overlapping reference accesses and ambiguous spill types are unsupported and produce

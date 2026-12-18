@@ -20,13 +20,17 @@ use crate::{Function, FunctionKind, ValueType};
 #[derive(Debug)]
 pub(crate) struct ProcessingState {
     patched_fns: PatchedFunctions,
+    process_spills: bool,
 }
 
 impl ProcessingState {
     pub fn new(module: &mut Module, processor: &Processor<'_>) -> Result<Self, Error> {
         let imports = ExternrefImports::new(&mut module.imports)?;
         let patched_fns = PatchedFunctions::new(module, &imports, processor);
-        Ok(Self { patched_fns })
+        Ok(Self {
+            patched_fns,
+            process_spills: processor.process_spills,
+        })
     }
 
     #[cfg_attr(feature = "tracing", tracing::instrument(skip_all))]
@@ -88,12 +92,14 @@ impl ProcessingState {
             }
         }
 
-        ReferenceSpills::process(
-            module,
-            local_fn_ids
-                .into_iter()
-                .filter(|fn_id| functions_by_id.contains_key(fn_id) || guarded_fns.contains(fn_id)),
-        )?;
+        if self.process_spills {
+            ReferenceSpills::process(
+                module,
+                local_fn_ids.into_iter().filter(|fn_id| {
+                    functions_by_id.contains_key(fn_id) || guarded_fns.contains(fn_id)
+                }),
+            )?;
+        }
 
         Ok(())
     }

@@ -107,6 +107,9 @@ non-null signatures to nullable ones and invalidate builtin imports.
 
 ### Debug Information
 
+To process reference spills in full Rust debug builds, opt in with
+`Processor::process_spills(true)` or the CLI flag `--process-spills`.
+
 `Processor::process_bytes()` and the CLI preserve DWARF sections and update code addresses.
 When calling `Processor::process()` directly, parse the input module with
 `walrus::ModuleConfig::new().generate_dwarf(true)` to retain DWARF.

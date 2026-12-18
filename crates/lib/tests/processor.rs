@@ -135,9 +135,25 @@ fn spill_module() -> (Module, FunctionId, LocalId, MemoryId) {
 }
 
 #[test]
+fn spills_are_not_processed_by_default() {
+    let (mut module, function, _, _) = spill_module();
+    Processor::default().process(&mut module).unwrap();
+
+    let local = module.funcs.get(function).kind.unwrap_local();
+    let instructions = &local.block(local.entry_block()).instrs;
+    assert!(instructions.windows(2).any(|pair| matches!(
+        pair,
+        [(Instr::LocalGet(get), _), (Instr::Store(_), _)] if get.local == local.args[0]
+    )));
+}
+
+#[test]
 fn exported_arg_spilled_to_shadow_stack() {
     let (mut module, _, _, _) = spill_module();
-    Processor::default().process(&mut module).unwrap();
+    Processor::default()
+        .process_spills(true)
+        .process(&mut module)
+        .unwrap();
     Module::from_buffer(&module.emit_wasm()).unwrap();
 }
 
@@ -174,7 +190,10 @@ fn spill_slot_can_be_reused_for_an_integer() {
         .binop(BinaryOp::I32Add)
         .drop();
 
-    Processor::default().process(&mut module).unwrap();
+    Processor::default()
+        .process_spills(true)
+        .process(&mut module)
+        .unwrap();
     Module::from_buffer(&module.emit_wasm()).unwrap();
 }
 
@@ -202,7 +221,9 @@ fn partial_spill_load_is_rejected() {
         .drop();
 
     assert_matches!(
-        Processor::default().process(&mut module),
+        Processor::default()
+            .process_spills(true)
+            .process(&mut module),
         Err(Error::UnsupportedReferenceSpill { .. })
     );
 }
@@ -225,7 +246,9 @@ fn escaping_spill_address_is_rejected() {
         .call(callback);
 
     assert_matches!(
-        Processor::default().process(&mut module),
+        Processor::default()
+            .process_spills(true)
+            .process(&mut module),
         Err(Error::UnsupportedReferenceSpill { .. })
     );
 }
@@ -265,7 +288,9 @@ fn escaping_spill_address_before_store_is_rejected() {
     );
 
     assert_matches!(
-        Processor::default().process(&mut module),
+        Processor::default()
+            .process_spills(true)
+            .process(&mut module),
         Err(Error::UnsupportedReferenceSpill { .. })
     );
 }
@@ -307,7 +332,9 @@ fn spill_loop_type_change_is_rejected() {
         });
 
     assert_matches!(
-        Processor::default().process(&mut module),
+        Processor::default()
+            .process_spills(true)
+            .process(&mut module),
         Err(Error::UnsupportedReferenceSpill { .. })
     );
 }
@@ -335,7 +362,9 @@ fn non_stack_reference_spill_is_rejected() {
         );
 
     assert_matches!(
-        Processor::default().process(&mut module),
+        Processor::default()
+            .process_spills(true)
+            .process(&mut module),
         Err(Error::UnsupportedReferenceSpill { .. })
     );
 }
