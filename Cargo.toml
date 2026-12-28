@@ -37,7 +37,7 @@ trybuild = "1.0.116"
 version-sync = "0.9.4"
 walrus = "0.29.0"
 wasmparser = "0.245.1"
-wasmtime = "51.0.1"
+wasmtime = "51.0.2"
 wat = "1.253.0"
 
 # Internal dependencies
